@@ -1,5 +1,5 @@
--- MANHUNT STEALTH & TAKEDOWN SYSTEM // #CASPERLAB
--- Built by fall-debug | Mobile & PC Executor Ready
+-- MANHUNT STEALTH & TAKEDOWN SYSTEM v1.2 // #CASPERLAB
+-- Built by fall-debug | R6 & R15 Motor6D Procedural Takedown + Mobile UI Fix
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -11,9 +11,9 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
 local CONFIG = {
-    MaxRange = 7.5,
-    BackAngleThreshold = 0.55,
-    Cooldown = 3.0,
+    MaxRange = 8.0,
+    BackAngleThreshold = 0.50,
+    Cooldown = 2.5,
     StealthWalkSpeed = 11,
     NormalWalkSpeed = 16
 }
@@ -31,22 +31,26 @@ end
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "CasperManhuntUI"
 ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = guiParent
 
+-- Vignette / Flash Layar Eksekusi
 local FlashFrame = Instance.new("Frame")
 FlashFrame.Size = UDim2.new(1, 0, 1, 0)
-FlashFrame.BackgroundColor3 = Color3.fromRGB(160, 0, 25)
+FlashFrame.BackgroundColor3 = Color3.fromRGB(180, 0, 25)
 FlashFrame.BackgroundTransparency = 1
 FlashFrame.BorderSizePixel = 0
 FlashFrame.ZIndex = 1
 FlashFrame.Parent = ScreenGui
 
+-- Panel HUD Atas (Status Stealth & Shadow)
 local HudFrame = Instance.new("Frame")
-HudFrame.Size = UDim2.new(0, 250, 0, 46)
-HudFrame.Position = UDim2.new(0.5, -125, 0, 14)
+HudFrame.Size = UDim2.new(0, 260, 0, 42)
+HudFrame.Position = UDim2.new(0.5, -130, 0, 12)
 HudFrame.BackgroundColor3 = Color3.fromRGB(10, 13, 20)
 HudFrame.BackgroundTransparency = 0.15
 HudFrame.BorderSizePixel = 0
+HudFrame.ZIndex = 5
 HudFrame.Parent = ScreenGui
 
 local HudCorner = Instance.new("UICorner")
@@ -55,7 +59,7 @@ HudCorner.Parent = HudFrame
 
 local HudStroke = Instance.new("UIStroke")
 HudStroke.Color = Color3.fromRGB(0, 255, 136)
-HudStroke.Thickness = 1.2
+HudStroke.Thickness = 1.3
 HudStroke.Parent = HudFrame
 
 local StatusLabel = Instance.new("TextLabel")
@@ -65,17 +69,20 @@ StatusLabel.BackgroundTransparency = 1
 StatusLabel.Font = Enum.Font.GothamBold
 StatusLabel.TextSize = 12
 StatusLabel.TextColor3 = Color3.fromRGB(240, 245, 255)
-StatusLabel.Text = "MANHUNT CAM // SHADOW: SAFE"
+StatusLabel.Text = "MANHUNT // SHADOW: SAFE"
+StatusLabel.ZIndex = 6
 StatusLabel.Parent = HudFrame
 
+-- Tombol Toggle Stealth (Kiri Bawah - Aman dari thumbstick)
 local StealthBtn = Instance.new("TextButton")
-StealthBtn.Size = UDim2.new(0, 120, 0, 44)
-StealthBtn.Position = UDim2.new(0, 24, 1, -140)
+StealthBtn.Size = UDim2.new(0, 122, 0, 42)
+StealthBtn.Position = UDim2.new(0, 22, 1, -165)
 StealthBtn.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
 StealthBtn.Font = Enum.Font.GothamBlack
-StealthBtn.TextSize = 13
+StealthBtn.TextSize = 12
 StealthBtn.TextColor3 = Color3.fromRGB(0, 255, 136)
 StealthBtn.Text = "STEALTH: OFF"
+StealthBtn.ZIndex = 10
 StealthBtn.Parent = ScreenGui
 
 local StealthCorner = Instance.new("UICorner")
@@ -87,21 +94,124 @@ StealthStroke.Color = Color3.fromRGB(0, 255, 136)
 StealthStroke.Thickness = 1.5
 StealthStroke.Parent = StealthBtn
 
+-- Tombol EXECUTE Takedown (Digeser ke atas tombol lompat Roblox!)
 local ExecBtn = Instance.new("TextButton")
-ExecBtn.Size = UDim2.new(0, 135, 0, 50)
-ExecBtn.Position = UDim2.new(1, -160, 1, -145)
+ExecBtn.Size = UDim2.new(0, 155, 0, 48)
+ExecBtn.Position = UDim2.new(1, -175, 1, -215)
 ExecBtn.BackgroundColor3 = Color3.fromRGB(220, 20, 60)
 ExecBtn.Font = Enum.Font.GothamBlack
-ExecBtn.TextSize = 14
+ExecBtn.TextSize = 13
 ExecBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 ExecBtn.Text = "⚡ EXECUTE"
 ExecBtn.Visible = false
+ExecBtn.ZIndex = 10
 ExecBtn.Parent = ScreenGui
 
 local ExecCorner = Instance.new("UICorner")
 ExecCorner.CornerRadius = UDim.new(0, 14)
 ExecCorner.Parent = ExecBtn
 
+local ExecStroke = Instance.new("UIStroke")
+ExecStroke.Color = Color3.fromRGB(255, 140, 160)
+ExecStroke.Thickness = 1.5
+ExecStroke.Parent = ExecBtn
+
+-- Procedural Motor6D Animation (100% Jalan di R15 & R6 tanpa perlu ID Roblox!)
+local function playProceduralTakedown(char)
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    if hum.RigType == Enum.HumanoidRigType.R15 then
+        local rUpper = char:FindFirstChild("RightUpperArm")
+        local rLower = char:FindFirstChild("RightLowerArm")
+        local lUpper = char:FindFirstChild("LeftUpperArm")
+        local uTorso = char:FindFirstChild("UpperTorso")
+
+        local rShoulder = rUpper and rUpper:FindFirstChild("RightShoulder")
+        local rElbow = rLower and rLower:FindFirstChild("RightElbow")
+        local lShoulder = lUpper and lUpper:FindFirstChild("LeftShoulder")
+        local waist = uTorso and uTorso:FindFirstChild("Waist")
+
+        if rShoulder and waist then
+            local origRS = rShoulder.C0
+            local origRE = rElbow and rElbow.C0
+            local origLS = lShoulder and lShoulder.C0
+            local origW = waist.C0
+
+            -- Fase 1: Angkat tangan & putar badan siap eksekusi (Windup)
+            TweenService:Create(rShoulder, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                C0 = origRS * CFrame.Angles(math.rad(145), math.rad(20), math.rad(-25))
+            }):Play()
+            if rElbow then
+                TweenService:Create(rElbow, TweenInfo.new(0.22), {
+                    C0 = origRE * CFrame.Angles(math.rad(45), 0, 0)
+                }):Play()
+            end
+            if lShoulder then
+                TweenService:Create(lShoulder, TweenInfo.new(0.22), {
+                    C0 = origLS * CFrame.Angles(math.rad(65), 0, math.rad(25))
+                }):Play()
+            end
+            TweenService:Create(waist, TweenInfo.new(0.22), {
+                C0 = origW * CFrame.Angles(0, math.rad(-35), 0)
+            }):Play()
+
+            task.wait(0.25)
+
+            -- Fase 2: Hantam / Tebas cepat ke depan (Strike)
+            TweenService:Create(rShoulder, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                C0 = origRS * CFrame.Angles(math.rad(35), math.rad(-25), math.rad(30))
+            }):Play()
+            if rElbow then
+                TweenService:Create(rElbow, TweenInfo.new(0.14), {
+                    C0 = origRE * CFrame.Angles(math.rad(15), 0, 0)
+                }):Play()
+            end
+            TweenService:Create(waist, TweenInfo.new(0.14), {
+                C0 = origW * CFrame.Angles(math.rad(-15), math.rad(40), 0)
+            }):Play()
+
+            task.wait(0.45)
+
+            -- Fase 3: Kembalikan pose normal
+            TweenService:Create(rShoulder, TweenInfo.new(0.25), {C0 = origRS}):Play()
+            if rElbow then TweenService:Create(rElbow, TweenInfo.new(0.25), {C0 = origRE}):Play() end
+            if lShoulder then TweenService:Create(lShoulder, TweenInfo.new(0.25), {C0 = origLS}):Play() end
+            TweenService:Create(waist, TweenInfo.new(0.25), {C0 = origW}):Play()
+        end
+    else
+        -- R6 Fallback
+        local torso = char:FindFirstChild("Torso")
+        local rShoulder = torso and torso:FindFirstChild("Right Shoulder")
+        local lShoulder = torso and torso:FindFirstChild("Left Shoulder")
+        if rShoulder then
+            local origRS = rShoulder.C0
+            local origLS = lShoulder and lShoulder.C0
+
+            TweenService:Create(rShoulder, TweenInfo.new(0.22), {
+                C0 = origRS * CFrame.Angles(0, 0, math.rad(150))
+            }):Play()
+            if lShoulder then
+                TweenService:Create(lShoulder, TweenInfo.new(0.22), {
+                    C0 = origLS * CFrame.Angles(0, 0, math.rad(-70))
+                }):Play()
+            end
+
+            task.wait(0.25)
+
+            TweenService:Create(rShoulder, TweenInfo.new(0.14), {
+                C0 = origRS * CFrame.Angles(0, 0, math.rad(30))
+            }):Play()
+
+            task.wait(0.45)
+
+            TweenService:Create(rShoulder, TweenInfo.new(0.25), {C0 = origRS}):Play()
+            if lShoulder then TweenService:Create(lShoulder, TweenInfo.new(0.25), {C0 = origLS}):Play() end
+        end
+    end
+end
+
+-- Cek Bayangan
 local function checkShadowStatus(hrp)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -115,6 +225,7 @@ local function checkShadowStatus(hrp)
     return false
 end
 
+-- Cari Target di Belakang
 local function findValidBackstabTarget()
     local myChar = LocalPlayer.Character
     local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
@@ -146,44 +257,45 @@ local function findValidBackstabTarget()
     return closestTarget
 end
 
+-- Eksekusi Takedown
 local function performTakedown(targetChar)
     if isExecuting or (tick() - lastExecTime < CONFIG.Cooldown) then return end
     local myChar = LocalPlayer.Character
     local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
-    local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
     local tHrp = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
-    if not myHrp or not myHum or not tHrp then return end
+    if not myHrp or not tHrp then return end
 
     isExecuting = true
     lastExecTime = tick()
     ExecBtn.Visible = false
 
-    local behindCFrame = tHrp.CFrame * CFrame.new(0, 0, 2.2)
-    myHrp.CFrame = CFrame.lookAt(behindCFrame.Position, tHrp.Position)
+    -- 1. Dash / Snap ke belakang target
+    local behindPos = (tHrp.CFrame * CFrame.new(0, 0, 2.0)).Position
+    myHrp.CFrame = CFrame.lookAt(behindPos, Vector3.new(tHrp.Position.X, behindPos.Y, tHrp.Position.Z))
 
-    FlashFrame.BackgroundTransparency = 0.45
-    TweenService:Create(FlashFrame, TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+    -- 2. Efek flash layar merah
+    FlashFrame.BackgroundTransparency = 0.4
+    TweenService:Create(FlashFrame, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
         BackgroundTransparency = 1
     }):Play()
 
-    local anim = Instance.new("Animation")
-    anim.AnimationId = "rbxassetid://522635514"
-    local track = myHum:LoadAnimation(anim)
-    track:Play()
-    track:AdjustSpeed(1.4)
+    -- 3. Jalankan animasi Motor6D custom (Pasti gerak!)
+    task.spawn(function()
+        playProceduralTakedown(myChar)
+    end)
 
+    -- 4. Kamera sinematik close-up
     local oldCamType = Camera.CameraType
     Camera.CameraType = Enum.CameraType.Scriptable
-    local startCam = tHrp.CFrame * CFrame.new(4.5, 2.2, -3.5)
-    local endCam = tHrp.CFrame * CFrame.new(-3.8, 1.8, 3.8)
+    local startCam = tHrp.CFrame * CFrame.new(4.2, 2.0, -3.2)
+    local endCam = tHrp.CFrame * CFrame.new(-3.6, 1.6, 3.6)
     Camera.CFrame = CFrame.lookAt(startCam.Position, tHrp.Position + Vector3.new(0, 1, 0))
 
-    local camTween = TweenService:Create(Camera, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+    TweenService:Create(Camera, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
         CFrame = CFrame.lookAt(endCam.Position, tHrp.Position + Vector3.new(0, 1, 0))
-    })
-    camTween:Play()
+    }):Play()
 
-    task.wait(0.9)
+    task.wait(0.95)
     Camera.CameraType = oldCamType
     isExecuting = false
 end
@@ -217,7 +329,7 @@ RunService.Heartbeat:Connect(function()
 
     local inShadow = checkShadowStatus(myHrp)
     if inShadow then
-        StatusLabel.Text = "MANHUNT // SHADOW: HIDDEN (BLUE)"
+        StatusLabel.Text = "MANHUNT // SHADOW: HIDDEN"
         HudStroke.Color = Color3.fromRGB(0, 210, 255)
     else
         StatusLabel.Text = "MANHUNT // SHADOW: EXPOSED"
